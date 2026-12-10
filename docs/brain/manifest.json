@@ -4,8 +4,8 @@
       "agent": false,
       "id": "beRj-vMOMy",
       "path": "agent-engineering-contract.md",
-      "revision": "41e5c30fd44a9a220bffbee810fb2802aca1ff96793b4f73d418c787d244b830",
-      "sha256": "06bd177f632bffdc75d322329dca6df155803c3c03f5c831965aaf99b169f07f",
+      "revision": "80eed66133ba3f7f9dac18798f50596d6160d49988121cf56c55dd06a21fc9cd",
+      "sha256": "96694412af8fbc376fc277630483cd9dc0f3faeb7fc0835acca56ec75ac4ae19",
       "skill": false,
       "title": "Agent Engineering Contract",
       "updatedAt": null
@@ -52,20 +52,40 @@
     },
     {
       "agent": false,
+      "id": "PNw3jqK4ic",
+      "path": "issue-to-pr.md",
+      "revision": "144189218b286b2e9ef304a8fca6a71fd0a26856c879678ed541691d30a70e16",
+      "sha256": "cb111d627dc8d404ccd7656e57ba7c2a92cfc934149c38b9fa6bc56720362258",
+      "skill": true,
+      "title": "Issue to PR",
+      "updatedAt": null
+    },
+    {
+      "agent": false,
       "id": "D0XZ3Q7LJQ",
       "path": "laravel-php-applications.md",
-      "revision": "439840246e94e60f24c2f3ab2a8246a60b9b0b06a5500e1eceb802cd35f1f751",
-      "sha256": "091c31bf99e6d7600d6aa8ed1a8afca82faead528bc21f020d9e79c2ca91e69b",
+      "revision": "0c3085c4f65d5d298d8cefbacc205163153b07950b989ca3b28dbae8a04aae62",
+      "sha256": "89b7f4414b5151a4ebb2c5be48e969199489368f2f8be14a183410ec5d065eb5",
       "skill": false,
       "title": "Laravel & PHP Applications",
       "updatedAt": null
     },
     {
       "agent": false,
+      "id": "Oxl-HKDeik",
+      "path": "onboard-michishirube.md",
+      "revision": "bbe083d42be61c8627c9f9a9c1ea4140f2bc61266132f6cacf942aa60fb29d99",
+      "sha256": "fed3ba1fd1bd9376dec3835482618343c88b01336dbe5219a973982670787b46",
+      "skill": true,
+      "title": "Onboard Michishirube",
+      "updatedAt": null
+    },
+    {
+      "agent": false,
       "id": "j4IXQ9l6wz",
       "path": "overview.md",
-      "revision": "1a545c84ae7aba4fb9f7008d90a248ead4b6528ad3d217dd7ac6362e879b574b",
-      "sha256": "4495e1d5d9c00604b88a6d41e56ad28e7928c2b7c823d42ea0292f2d467a1bed",
+      "revision": "2e5759e86a975eda082b385e7f3fcc5ac57d9447577697638c2393f363b8fdf5",
+      "sha256": "10f963268d1c3cfd3aa9ee6034dc1d9f6cca10fec58097cadc5cd3994ee6b3ba",
       "skill": false,
       "title": "Shared Architecture — Start Here",
       "updatedAt": null

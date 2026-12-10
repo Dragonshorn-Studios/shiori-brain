@@ -33,6 +33,10 @@
       url: /brain/type-design-analyzer.html
 - title: "Skills"
   children:
+    - title: "Issue to PR"
+      url: /brain/issue-to-pr.html
+    - title: "Onboard Michishirube"
+      url: /brain/onboard-michishirube.html
     - title: "Skill — Apply Maomao Review"
       url: /brain/skill-apply-maomao-review.html
     - title: "Skill — Build UI from a Design"

@@ -36,3 +36,5 @@ Start with [Shared Architecture — Start Here](overview.md).
   - [code-reviewer](code-reviewer.md)
   - [code-simplifier](code-simplifier.md)
   - [Skill Installation Guide](skill-installation-guide.md)
+  - [Onboard Michishirube](onboard-michishirube.md)
+  - [Issue to PR](issue-to-pr.md)
