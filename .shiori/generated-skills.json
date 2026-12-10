@@ -317,7 +317,7 @@
     "skills/type-design-analyzer/references/source.md"
   ],
   "iconProperty": "shiori-icon",
-  "pluginVersion": "1.1.0",
+  "pluginVersion": "1.2.0",
   "schemaVersion": 3,
   "tag": "skill"
 }
