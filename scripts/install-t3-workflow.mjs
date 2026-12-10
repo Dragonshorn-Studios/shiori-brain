@@ -1,4 +1,5 @@
-import { link, lstat, mkdir, mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { link, lstat, mkdir, readFile, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -22,29 +23,66 @@ async function loadDefinition(filename) {
   return response.text();
 }
 
-async function install(filename) {
+function workflowVersions(source, path) {
+  const registrations = [...source.matchAll(/^\s*(?:T3\.)?workflow\(\s*(["'])([^"'\r\n]+)\1\s*,\s*\{\s*version:\s*([1-9]\d*)\s*,/gm)];
+  const name = registrations[0]?.[2];
+  const versions = registrations.map(match => Number(match[3])).sort((a, b) => a - b);
+  if (!name || registrations.some(match => match[2] !== name) ||
+      versions.some(version => !Number.isSafeInteger(version)) || new Set(versions).size !== versions.length) {
+    throw new Error(`Could not determine workflow versions in ${path}. Use literal workflow registrations for a single workflow name.`);
+  }
+  return { name, versions };
+}
+
+function report(status, destination, { name, versions }) {
+  const latest = versions.at(-1);
+  const older = versions.slice(0, -1).map(version => `v${version}`);
+  console.log(`${status} ${name} v${latest}${older.length ? ` (also includes ${older.join(', ')})` : ''} at ${destination}`);
+}
+
+async function install(filename, update) {
   const definition = await loadDefinition(filename);
   const destination = join(directory, filename);
+  const incoming = workflowVersions(definition, filename);
   await mkdir(directory, { recursive: true });
-  const staging = await mkdtemp(join(directory, '.shiori-'));
+  const staging = join(directory, `.shiori-${filename}.lock`);
+  await mkdir(staging).catch(error => {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error(`Installer lock exists at ${staging}. Check whether another install is running before clearing it.`);
+  });
   const stagedFile = join(staging, filename);
 
   try {
     await writeFile(stagedFile, definition, 'utf8');
-    // Publish the complete file without replacing an existing definition.
-    await link(stagedFile, destination);
-    console.log(`Installed ${destination}`);
-  } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
-    const installed = await lstat(destination);
-    if (installed.isFile()) {
-      const current = await readFile(destination, 'utf8');
-      if (current.replaceAll('\r\n', '\n') === definition.replaceAll('\r\n', '\n')) {
-        console.log(`Already installed ${destination}`);
-        return;
-      }
+    try {
+      await link(stagedFile, destination);
+      report('Installed', destination, incoming);
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
     }
-    throw new Error(`Existing workflow at ${destination} differs from Shiori's copy. Compare definitions and retain any versions needed by unfinished runs before upgrading.`);
+
+    const installed = await lstat(destination);
+    if (!installed.isFile()) throw new Error(`Expected a regular workflow file at ${destination}.`);
+    const current = await readFile(destination, 'utf8');
+    if (current.replaceAll('\r\n', '\n') === definition.replaceAll('\r\n', '\n')) {
+      report('Already installed', destination, incoming);
+      return;
+    }
+    const existing = workflowVersions(current, destination);
+    if (!update) {
+      throw new Error(`Installed ${existing.name} v${existing.versions.at(-1)} at ${destination} differs from Shiori's copy. Run with --update to install a newer version.`);
+    }
+    if (existing.name !== incoming.name || existing.versions.some(version => !incoming.versions.includes(version)) ||
+        incoming.versions.at(-1) <= existing.versions.at(-1)) {
+      throw new Error(`Cannot update ${existing.name} v${existing.versions.at(-1)} at ${destination}. The new definition must add a higher version and retain every installed version of the same workflow.`);
+    }
+
+    const backup = join(directory, `.${filename}.v${existing.versions.at(-1)}.${randomUUID()}.bak`);
+    await writeFile(backup, current, { flag: 'wx' });
+    await rename(stagedFile, destination);
+    report('Updated', destination, incoming);
+    console.log(`Previous definition saved to ${backup}`);
   } finally {
     await unlink(stagedFile).catch(error => {
       if (error.code !== 'ENOENT') throw error;
@@ -54,7 +92,9 @@ async function install(filename) {
 }
 
 async function main() {
-  const requested = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const update = args.includes('--update');
+  const requested = args.filter(arg => arg !== '--update');
   const names = requested.length ? requested : ['issue-to-pr'];
   for (const name of names) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
@@ -62,7 +102,7 @@ async function main() {
     }
   }
   for (const name of new Set(names)) {
-    await install(`${name}.ts`);
+    await install(`${name}.ts`, update);
   }
 }
 
