@@ -24,7 +24,7 @@ jobs:
           root-document-id: ${{ vars.AFFINE_ROOT_DOCUMENT_ID }}
           skill-tag: skill
           agent-tag: agent
-          plugin-version: 1.1.0
+          plugin-version: 1.2.0
           skill-icon-property: shiori-icon
           marketplace-name: dragonshorn-brain
           repository: Dragonshorn-Studios/shiori-brain
