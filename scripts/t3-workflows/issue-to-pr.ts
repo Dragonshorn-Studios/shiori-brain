@@ -28,6 +28,26 @@ const Gate = Schema.Struct({
 });
 const json = JSON.stringify;
 
+function planBody(plan, blockers: string[], routes) {
+  const models = [
+    `Research: ${routes.researcher.model}`,
+    ...(routes.secondOpinion ? [`Second opinion: ${routes.secondOpinion.model}`] : []),
+    `Implementation: ${routes.coder.model}`,
+    `Review: ${routes.reviewer.model}`,
+  ];
+  return [
+    "### Proposed plan",
+    plan.summary.trim() || "The planner did not provide a summary.",
+    ...plan.layers.map((layer, index) => `#### PR ${index + 1}\n\n${layer}`),
+    `Base ref: \`${plan.base || "unspecified"}\` · Lerd setup: ${plan.lerdManaged ? "required" : "not required"}`,
+    models.map(model => `- ${model}`).join("\n"),
+    ...(blockers.length ? ["### Approval is waiting on", blockers.map(blocker => `- ${blocker}`).join("\n")] : []),
+    blockers.length
+      ? "Use **Add a reason** to enter your answers, then choose **revise**."
+      : "Choose **approve** to start implementation. To request a revision, use **Add a reason** before choosing **revise**.",
+  ].join("\n\n");
+}
+
 function probe(project: string) {
   if (!isAbsolute(project) || !statSync(project, { throwIfNoEntry: false })?.isDirectory())
     throw new Error("Provide an existing absolute path to the project checkout.");
@@ -40,13 +60,12 @@ function probe(project: string) {
   return { cli, marker, ready };
 }
 
-workflow("issue to pr", {
-  version: 3,
-  payload: Schema.Struct({ project: Schema.String, request: Schema.String,
-    researcher: Schema.optional(Schema.Literals(["auto", "neon", "astra", "grok"])),
-    coder: Schema.optional(Schema.Literals(["auto", "swe", "flash"])),
-  }),
-}, Effect.fn(function* ({ project, request, researcher = "auto", coder: coderChoice = "auto" }, run) {
+const payload = Schema.Struct({ project: Schema.String, request: Schema.String,
+  researcher: Schema.optional(Schema.Literals(["auto", "neon", "astra", "grok"])),
+  coder: Schema.optional(Schema.Literals(["auto", "swe", "flash"])),
+});
+
+const issueToPr = (version: 3 | 4) => Effect.fn(function* ({ project, request, researcher = "auto", coder: coderChoice = "auto" }, run) {
   if (!request.trim()) return yield* stop("Supply an issue reference or short description.");
   yield* title(request.slice(0, 100));
   const preflight = yield* step("ledger-preflight", {
@@ -66,7 +85,7 @@ workflow("issue to pr", {
     brief: `Plan this request read-only: ${request}. Fetch the actual issue and discussion for an issue reference. Read repository instructions and relevant Shiori brain skills and references. ${ledger}
 Recommend swe for implementation by default, or flash for a bounded change with clear acceptance criteria. Leave secondOpinionQuestion empty unless an independent investigation could resolve a specific material technical uncertainty. User decisions go in questions.
 Check repository instructions, .lerd.yaml and the local Lerd site registry when available to determine whether Lerd manages this project. A globally installed CLI alone is insufficient. If the evidence is ambiguous, ask in questions. For a managed project, include its worktree bootstrap, asset and database choices in the plan. Prefer the project's documented setup and an isolated database for writes or migrations; clarify any required shared database writes before approval.
-Return a plan with acceptance criteria, verification, risks, source references, and the actual base ref. Each layers entry is a self-contained implementation brief with issue, branch, base and criteria. Use one layer unless dependent PRs make sense. For a stack follow $skill-stacked-pr-workflow including setup, state, ordering and mandatory stops. Surface missing access, ambiguous scope and decisions in questions.`,
+Return a plan with acceptance criteria, verification, risks, source references, and the actual base ref. Each layers entry is a self-contained implementation brief with issue, branch, base and criteria. Use one layer unless dependent PRs make sense. For a stack follow $skill-stacked-pr-workflow including setup, state, ordering and mandatory stops. Surface missing access, ambiguous scope and decisions in questions.${version === 4 ? "\nUse questions only for decisions that must be resolved to implement the plan. Put optional decisions and assumptions in the summary, and return [] for questions when approval is the only decision left. Include the proposed implementation even when a question remains, wherever the evidence supports it." : ""}`,
   });
   let plan = planner.value;
   let secondOpinion;
@@ -80,16 +99,24 @@ Return a plan with acceptance criteria, verification, risks, source references, 
     })).value;
   }
   for (let pass = 1; ; pass++) {
+    const routes = { researcher: researchModel, secondOpinion: secondOpinion ?? null,
+      coder: coders[coderChoice === "auto" ? plan.recommendedCoder : coderChoice], reviewer: glm };
+    const blockers = plan.questions.map(question => question.trim()).filter(Boolean);
+    if (!plan.layers.length || plan.layers.some(layer => !layer.trim())) blockers.push("The plan needs an implementation brief for each PR.");
+    if (!plan.base.trim()) blockers.push("The plan needs a base ref.");
+    const canApprove = version === 3 ? !plan.questions.length && plan.layers.length > 0 : blockers.length === 0;
+    const presentation = version === 3
+      ? { title: "Review the plan. To clarify or revise, put your answers in the reason.", data: { ...plan, routes } }
+      : { title: canApprove ? "Review the implementation plan" : "Clarify the plan before approval",
+          data: { ...plan, routes, body: planBody(plan, blockers, routes) } };
     const reply = yield* ask(`plan-decision-${pass}`, {
-      title: "Review the plan. To clarify or revise, put your answers in the reason.",
-      choices: plan.questions.length || !plan.layers.length ? ["revise", "stop"] : ["approve", "revise", "stop"],
-      data: { ...plan, routes: { researcher: researchModel, secondOpinion: secondOpinion ?? null,
-        coder: coders[coderChoice === "auto" ? plan.recommendedCoder : coderChoice], reviewer: glm } },
+      ...presentation,
+      choices: canApprove ? ["approve", "revise", "stop"] : ["revise", "stop"],
     });
     if (Option.isNone(reply) || reply.value.choice === "stop") return yield* stop("Plan withdrawn.");
-    if (reply.value.choice === "approve" && !plan.questions.length && plan.layers.length) break;
+    if (reply.value.choice === "approve" && canApprove) break;
     plan = (yield* agent(`revise-plan-${pass}`, { thread: planner.thread, returns: Plan,
-      brief: `Update the full plan with this feedback. Keep unanswered blocking questions open. Feedback: ${reply.value.reason || "(no answers supplied)"}`,
+      brief: `Update the full plan with this feedback. Keep unanswered blocking questions open. Feedback: ${reply.value.reason || "(no answers supplied)"}${version === 4 ? `\nCurrent blockers: ${json(blockers)}. Remove answered questions and confirm the revised plan has a base ref and implementation briefs. Keep optional decisions in the summary.` : ""}`,
     })).value;
   }
 
@@ -187,4 +214,8 @@ Implement only this layer in your isolated worktree. Follow approved Shiori skil
 ${preflight.ready ? "Reverify doctor and CLI proposal ability. Deduplicate against existing entries. Submit justified new proposals with michishirube propose --file, for human review. Keep per-proposal receipts keyed by this run under the repository Git metadata, marking attempts before sending. On retry or ambiguous delivery, report an unconfirmed attempt and check the human queue before resending. Report IDs, unsent drafts and failures." : "Return evidence-backed proposal drafts in the report."} Include PR links, remaining risks and stack merge order if applicable.`,
   });
   return { pullRequests: completed, report: knowledge.value.report };
-}));
+});
+
+// Keep version 3 available for runs already waiting on its plan question.
+workflow("issue to pr", { version: 3, payload }, issueToPr(3));
+workflow("issue to pr", { version: 4, payload }, issueToPr(4));
