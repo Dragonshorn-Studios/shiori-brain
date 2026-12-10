@@ -55,6 +55,34 @@ curl -fsSL https://raw.githubusercontent.com/Dragonshorn-Studios/shiori-brain/ma
 See [AGENT-SETUP.md](AGENT-SETUP.md) for the complete OpenCode, Codex, Claude
 Code, ZCode, Cursor, MCode/MiniMax, Windsurf, Vibe, and Devin matrix.
 
+## Install the Issue to PR workflow
+
+The `$issue-to-pr` skill launches a separate T3 Code workflow. Install the
+definition as the account running the T3 server that owns the workflow run.
+For a run hosted on a Linux server, SSH in and run the installer there. When
+using an existing Shiori Brain checkout, update it to a revision that contains
+the installer and run the last command from that checkout.
+
+```sh
+git clone https://github.com/Dragonshorn-Studios/shiori-brain.git
+cd shiori-brain
+node scripts/install-t3-workflow.mjs
+```
+
+The same Node command works on Windows. The installer uses
+`~/.t3/workflows` by default. If the T3 server uses a custom home or workflow
+directory, pass its `T3CODE_HOME` or `T3CODE_WORKFLOWS` to the installer in
+the shell where you run it. Set `T3CODE_WORKFLOWS` to the exact workflow
+directory if the service uses an explicit base directory. Installing again
+with the same definition is safe. If the definition differs, compare the
+files and preserve versions required by unfinished runs before replacing it.
+
+Enable Workflows on that server and open **Workflows → Definitions** to
+confirm that **issue to pr** has loaded. In the launcher, use the absolute
+project path on the server. Configure the provider instances used by the
+workflow there as well, including `antigravity` for Gemini Neon,
+`acpRegistry_devin` for SWE-2, and `opencode` for GLM review.
+
 ## Repository settings
 
 Configure these GitHub Actions values:
