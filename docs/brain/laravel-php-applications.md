@@ -40,4 +40,4 @@ Shared guidance derived from Rika, Yomiko and related Dragonshorn Laravel applic
 
 ## Durable knowledge
 
-If a fix reveals a reusable project rule, add it to the repository's canonical instruction system instead of leaving the knowledge only in a PR discussion.
+When a fix reveals durable knowledge, record the source and route the finding according to the Agent Engineering Contract. Keep Laravel operating commands and repository conventions in the project instructions. Propose verified project architecture decisions and constraints in Michishirube with source evidence.

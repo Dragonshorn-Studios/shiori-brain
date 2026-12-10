@@ -61,3 +61,13 @@ To publish another document:
 <!-- unsupported: flavour=affine:embed&#45;linked&#45;doc blockId=fYj_PRSLMz -->
 
 <!-- unsupported: flavour=affine:embed&#45;linked&#45;doc blockId=FlKRqxEuvt -->
+
+<!-- unsupported: flavour=affine:embed&#45;linked&#45;doc blockId=9Eq2&#45;qyQ39 -->
+
+## Repository onboarding
+
+Use [Onboard Michishirube](onboard-michishirube.md)) to connect a checkout to the architectural ledger and verify its effective context.
+
+<!-- unsupported: flavour=affine:embed&#45;linked&#45;doc blockId=QHsxPrekUj -->
+
+Launch the T3 workflow with [Issue to PR](issue-to-pr.md)).

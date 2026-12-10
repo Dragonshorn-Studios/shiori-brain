@@ -42,11 +42,29 @@
       "url": "raw/go-services-clis.md"
     },
     {
+      "id": "PNw3jqK4ic",
+      "summary": "Start the installed T3 Code workflow `issue to pr` when the user asks to take a project issue or short change description through planning, implementation and…",
+      "tags": [
+        "skill"
+      ],
+      "title": "Issue to PR",
+      "url": "raw/issue-to-pr.md"
+    },
+    {
       "id": "D0XZ3Q7LJQ",
       "summary": "Shared guidance derived from Rika, Yomiko and related Dragonshorn Laravel applications.",
       "tags": [],
       "title": "Laravel & PHP Applications",
       "url": "raw/laravel-php-applications.md"
+    },
+    {
+      "id": "Oxl-HKDeik",
+      "summary": "Use this workflow to connect an existing or new Git checkout to a Michishirube project. Run it at the checkout root and use the checkout CLI for ledger…",
+      "tags": [
+        "skill"
+      ],
+      "title": "Onboard Michishirube",
+      "url": "raw/onboard-michishirube.md"
     },
     {
       "id": "j4IXQ9l6wz",

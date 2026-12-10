@@ -42,3 +42,9 @@ A change is complete only when:
 - relevant formatting, linting, type checks, tests and build checks pass;
 - documentation or durable repository rules are updated when the change creates a lasting convention;
 - the final report names what changed, what was verified and any remaining risk.
+
+## Durable engineering knowledge
+
+Before a substantial architecture or implementation decision, check relevant accepted Michishirube entries. In a marked checkout use the CLI and its effective project context. Respect server-side exclusions and the checkout's managed instructions. Use the review queue to propose source-backed decisions, dead ends, protected boundaries and verified gotchas. Preserve the source and rationale, and check for an existing entry before proposing.
+
+Keep procedure and reusable engineering guidance in AFFiNE/Shiori, local operating instructions in the repository, and implementation tracking in the issue tracker. Use the Melfina graph for durable organizational facts and private files for working analysis and plans.
