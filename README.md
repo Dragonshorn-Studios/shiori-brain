@@ -78,8 +78,18 @@ The installer uses
 directory, pass its `T3CODE_HOME` or `T3CODE_WORKFLOWS` to the installer in
 the shell where you run it. Set `T3CODE_WORKFLOWS` to the exact workflow
 directory if the service uses an explicit base directory. Installing again
-with the same definition is safe. If the definition differs, compare the
-files and preserve versions required by unfinished runs before replacing it.
+reports the installed version. To upgrade an existing definition, add
+`--update` after the stdin marker or script path.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Dragonshorn-Studios/shiori-brain/main/scripts/install-t3-workflow.mjs |
+  node --input-type=module - --update issue-to-pr
+```
+
+An update saves a backup and swaps the file in one operation. Shiori includes
+previous registrations in updated definitions so existing T3 workflow runs
+can finish. Each definition file uses a single workflow name with a literal
+`version` as the first option of each `workflow(...)` registration.
 
 Enable Workflows on that server and open **Workflows → Definitions** to
 confirm that the installed definitions have loaded.
