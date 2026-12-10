@@ -9,9 +9,11 @@ checkout="${SHIORI_CHECKOUT:-$HOME/.local/share/shiori/shiori-brain}"
 state_root="${SHIORI_STATE_HOME:-$HOME/.local/state/shiori}"
 skills_root="${SHIORI_SKILLS_HOME:-$HOME/.agents/skills}"
 claude_skills_root="${SHIORI_CLAUDE_SKILLS_HOME:-$HOME/.claude/skills}"
+antigravity_skills_root="${SHIORI_ANTIGRAVITY_SKILLS_HOME:-$HOME/.gemini/config/skills}"
 installed_hosts_file="$state_root/installed-hosts"
 managed_skills_file="$state_root/managed-skills"
 managed_claude_skills_file="$state_root/managed-claude-skills"
+managed_antigravity_skills_file="$state_root/managed-antigravity-skills"
 skill_link_temp_prefix='.shiori-link-'
 checkout_changed='false'
 skills_changed='false'
@@ -201,6 +203,7 @@ contains_text() {
 normalize_host() {
   case $1 in
     claude-code) printf '%s\n' 'claude' ;;
+    agy) printf '%s\n' 'antigravity' ;;
     glm-acp) printf '%s\n' 'glm' ;;
     *) printf '%s\n' "$1" ;;
   esac
@@ -210,6 +213,7 @@ host_detected() {
     opencode) has_command opencode || has_home '.config/opencode' ;;
     codex) has_command codex || has_home '.codex' ;;
     claude|claude-code) has_command claude || has_home '.claude' ;;
+    antigravity|agy) has_command agy || has_home '.gemini/antigravity-cli' ;;
     glm|glm-acp) has_command glm-acp-agent || has_home '.local/share/zed/external_agents/registry/npx/glm-acp-agent/node_modules/.bin/glm-acp-agent' || [ -f "$HOME/.local/share/zed/external_agents/registry/npx/glm-acp-agent/node_modules/.bin/glm-acp-agent" ] ;;
     zcode) has_command zcode || has_home '.zcode' ;;
     cursor) has_command cursor || has_home '.cursor' ;;
@@ -418,6 +422,7 @@ list_detected_hosts() {
   if host_detected devin; then detected_list="$detected_list devin"; else not_detected="$not_detected devin"; fi
   if host_detected zed; then detected_list="$detected_list zed"; else not_detected="$not_detected zed"; fi
   if host_detected glm; then detected_list="$detected_list glm"; else not_detected="$not_detected glm"; fi
+  if host_detected antigravity; then detected_list="$detected_list antigravity"; else not_detected="$not_detected antigravity"; fi
   if host_detected zcode; then detected_list="$detected_list zcode"; else not_detected="$not_detected zcode"; fi
   if host_detected windsurf; then detected_list="$detected_list windsurf"; else not_detected="$not_detected windsurf"; fi
   detected_list=${detected_list# }
@@ -426,16 +431,20 @@ list_detected_hosts() {
 print_quiet_destinations() {
   agents_hosts=''
   claude_hosts=''
+  antigravity_hosts=''
   for selected_target in $selected_targets; do
     case $selected_target in
       opencode|codex|cursor|mcode|vibe|devin|zed) agents_hosts="$agents_hosts $selected_target" ;;
       claude|claude-code|glm|glm-acp) claude_hosts="$claude_hosts $selected_target" ;;
+      antigravity|agy) antigravity_hosts="$antigravity_hosts $selected_target" ;;
     esac
   done
   agents_hosts=${agents_hosts# }
   claude_hosts=${claude_hosts# }
+  antigravity_hosts=${antigravity_hosts# }
   [ -z "$agents_hosts" ] || printf '%s: skills -> ~/.agents/skills\n' "$(comma_hosts $agents_hosts)"
   [ -z "$claude_hosts" ] || printf '%s: skills -> ~/.claude/skills\n' "$(comma_hosts $claude_hosts)"
+  [ -z "$antigravity_hosts" ] || printf '%s: skills -> ~/.gemini/config/skills\n' "$(comma_hosts $antigravity_hosts)"
   if [ "$mcp_ran" = true ]; then
     for selected_target in $selected_targets; do
       case $selected_target in
@@ -469,7 +478,7 @@ print_usage() {
   printf '%s\n' \
     '' \
     'How --install and --update work' \
-    '  --install [hosts]  set up the named hosts, or every locally detected host if none are named. Valid names: opencode, mcode, vibe, codex, claude, cursor, devin, zed, glm.' \
+    '  --install [hosts]  set up the named hosts, or every locally detected host if none are named. Valid names: opencode, mcode, vibe, codex, claude, cursor, devin, zed, glm, antigravity.' \
     '  --update [hosts]   re-run the installer for the named hosts, or every currently detected host if none are named.' \
     '                     Recorded-but-missing hosts are not required. Capabilities added by a newer doctor are applied on update.' \
     '  --verbose          print the status table, recipes, git, and MCP lines.' \
@@ -487,6 +496,7 @@ print_usage() {
     '  OpenCode: --install opencode links skills through ~/.agents/skills and writes MCP config.' \
     '  Codex:    --install codex links skills through ~/.agents/skills and writes MCP config. Plugin marketplace is a separate ChatGPT web channel.' \
     '  Claude:   --install claude links skills through ~/.claude/skills and writes MCP config. Plugin marketplace is a separate channel.' \
+    '  Antigravity: --install antigravity links skills through ~/.gemini/config/skills.' \
     '  glm:      --install glm links skills through ~/.claude/skills when glm-acp-agent is present as a file.' \
     '  Cursor:   --install cursor writes MCP config and links skills through ~/.agents/skills. It does not write ~/.cursor/skills.' \
     '  MCode:    select --install mcode to use the same managed checkout and global Agent Skills links.' \
@@ -502,6 +512,7 @@ print_banner() {
 row 'OpenCode' opencode '.config/opencode' local opencode
 row 'Codex' codex '.codex' local codex
 row 'Claude Code' claude '.claude' local claude
+row 'Antigravity' agy '.gemini/antigravity-cli' local antigravity
 row 'glm-acp-agent' glm-acp-agent '.local/share/zed/external_agents/registry/npx/glm-acp-agent/node_modules/.bin/glm-acp-agent' local glm
 row 'ZCode' zcode '.zcode' local zcode
 row 'Cursor' cursor '.cursor' local cursor
@@ -556,12 +567,13 @@ select_detected_hosts() {
     host_detected devin && selected_targets="$selected_targets devin"
     host_detected zed && selected_targets="$selected_targets zed"
     host_detected glm && selected_targets="$selected_targets glm"
+    host_detected antigravity && selected_targets="$selected_targets antigravity"
   selected_targets=${selected_targets# }
 }
 if [ -n "$operation" ] && [ -z "$selected_targets" ]; then
   select_detected_hosts
   if [ -z "$selected_targets" ]; then
-    printf '%s\n' 'No installable hosts detected. Pass a host name to --install / --update: opencode, mcode, vibe, codex, claude, cursor, devin, zed, or glm.' >&2
+    printf '%s\n' 'No installable hosts detected. Pass a host name to --install / --update: opencode, mcode, vibe, codex, claude, cursor, devin, zed, glm, or antigravity.' >&2
     exit 2
   fi
 fi
@@ -578,6 +590,9 @@ assert_installer() {
     claude|claude-code)
       has_command git && has_command ln && has_command readlink && has_command rm && has_command mkdir && has_command mv || { printf '%s\n' 'Cannot install shared skills: git, ln, readlink, rm, mkdir, and mv are required. On Windows use the PowerShell installer.' >&2; return 1; }
       has_command node || { printf '%s\n' 'Cannot install Claude Code MCP: node is not available.' >&2; return 1; }
+      ;;
+    antigravity|agy)
+      has_command git && has_command ln && has_command readlink && has_command rm && has_command mkdir && has_command mv || { printf '%s\n' 'Cannot install shared skills: git, ln, readlink, rm, mkdir, and mv are required. On Windows use the PowerShell installer.' >&2; return 1; }
       ;;
     glm|glm-acp)
       has_command git && has_command ln && has_command readlink && has_command rm && has_command mkdir && has_command mv || { printf '%s\n' 'Cannot install shared skills: git, ln, readlink, rm, mkdir, and mv are required. On Windows use the PowerShell installer.' >&2; return 1; }
@@ -642,6 +657,10 @@ claude_skills_installed() {
   skills_dest_installed "$claude_skills_root" "$managed_claude_skills_file"
 }
 
+antigravity_skills_installed() {
+  skills_dest_installed "$antigravity_skills_root" "$managed_antigravity_skills_file"
+}
+
 mcp_configured() {
   case $1 in
     cursor) mcp_files='.cursor/mcp.json' ;;
@@ -667,6 +686,9 @@ shiori_status() {
     claude|claude-code|glm|glm-acp)
       claude_skills_installed && parts='managed Agent Skills'
       ;;
+    antigravity|agy)
+      antigravity_skills_installed && parts='managed Agent Skills'
+      ;;
   esac
   case $1 in
     opencode|codex|claude|claude-code|cursor|devin)
@@ -678,7 +700,7 @@ shiori_status() {
     return
   fi
   case $1 in
-    opencode|codex|claude|claude-code|glm|glm-acp|cursor|mcode|vibe|devin|zed) printf '%s' 'not installed' ;;
+    opencode|codex|claude|claude-code|antigravity|agy|glm|glm-acp|cursor|mcode|vibe|devin|zed) printf '%s' 'not installed' ;;
     *) printf '%s' 'unknown (no local status API)' ;;
   esac
 }
@@ -708,6 +730,7 @@ if [ -n "$operation" ]; then
   IFS=', '
   agents_skills_selected='false'
   claude_skills_selected='false'
+  antigravity_skills_selected='false'
   mcp_selected='false'
   warn_codex_plugin='false'
   warn_claude_plugin='false'
@@ -730,6 +753,7 @@ if [ -n "$operation" ]; then
     case $selected_target in
     opencode|codex|cursor|mcode|vibe|devin|zed) agents_skills_selected='true' ;;
     claude|claude-code|glm|glm-acp) claude_skills_selected='true' ;;
+    antigravity|agy) antigravity_skills_selected='true' ;;
     esac
     case $selected_target in
     opencode|codex|claude|claude-code|cursor|devin) mcp_selected='true' ;;
@@ -739,9 +763,9 @@ if [ -n "$operation" ]; then
       claude|claude-code) warn_claude_plugin='true' ;;
     esac
   done
-  if [ "$agents_skills_selected" = true ] || [ "$claude_skills_selected" = true ] || [ "$mcp_selected" = true ]; then
+  if [ "$agents_skills_selected" = true ] || [ "$claude_skills_selected" = true ] || [ "$antigravity_skills_selected" = true ] || [ "$mcp_selected" = true ]; then
     [ "$operation" != update ] || [ -d "$checkout/.git" ] || [ "$mcp_selected" = true ] || { printf 'No managed checkout exists to update: %s\n' "$checkout" >&2; exit 2; }
-    if [ "$agents_skills_selected" = true ] || [ "$claude_skills_selected" = true ]; then
+    if [ "$agents_skills_selected" = true ] || [ "$claude_skills_selected" = true ] || [ "$antigravity_skills_selected" = true ]; then
       [ "$operation" != update ] || [ -d "$checkout/.git" ] || { printf 'No managed checkout exists to update: %s\n' "$checkout" >&2; exit 2; }
       ensure_checkout
     fi
@@ -749,6 +773,9 @@ if [ -n "$operation" ]; then
   if [ "$agents_skills_selected" = true ]; then
     sync_shared_skills
     [ "$warn_codex_plugin" = true ] && warn_legacy_codex_plugin
+  fi
+  if [ "$antigravity_skills_selected" = true ]; then
+    sync_skills_dest "$antigravity_skills_root" "$managed_antigravity_skills_file"
   fi
   if [ "$claude_skills_selected" = true ]; then
     sync_claude_skills
@@ -765,6 +792,7 @@ if [ -n "$operation" ]; then
       install:opencode|update:opencode) record_host opencode; run_mcp_cli install --host opencode ;;
       install:codex|update:codex) record_host codex; run_mcp_cli install --host codex ;;
       install:claude|update:claude|install:claude-code|update:claude-code) record_host claude; run_mcp_cli install --host claude ;;
+      install:antigravity|update:antigravity|install:agy|update:agy) record_host antigravity ;;
       install:glm|update:glm|install:glm-acp|update:glm-acp) record_host glm ;;
       install:cursor|update:cursor) record_host cursor; run_mcp_cli install --host cursor ;;
       install:mcode|update:mcode) record_host mcode ;;

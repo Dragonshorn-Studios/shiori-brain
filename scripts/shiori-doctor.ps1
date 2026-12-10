@@ -15,9 +15,11 @@ $ManagedCheckout = if ($env:SHIORI_CHECKOUT) { $env:SHIORI_CHECKOUT } else { Joi
 $StateRoot = if ($env:SHIORI_STATE_HOME) { $env:SHIORI_STATE_HOME } else { Join-Path $HOME '.local/state/shiori' }
 $SkillsRoot = if ($env:SHIORI_SKILLS_HOME) { $env:SHIORI_SKILLS_HOME } else { Join-Path $HOME '.agents/skills' }
 $ClaudeSkillsRoot = if ($env:SHIORI_CLAUDE_SKILLS_HOME) { $env:SHIORI_CLAUDE_SKILLS_HOME } else { Join-Path $HOME '.claude/skills' }
+$AntigravitySkillsRoot = if ($env:SHIORI_ANTIGRAVITY_SKILLS_HOME) { $env:SHIORI_ANTIGRAVITY_SKILLS_HOME } else { Join-Path $HOME '.gemini/config/skills' }
 $InstalledHostsFile = Join-Path $StateRoot 'installed-hosts'
 $ManagedSkillsFile = Join-Path $StateRoot 'managed-skills'
 $ManagedClaudeSkillsFile = Join-Path $StateRoot 'managed-claude-skills'
+$ManagedAntigravitySkillsFile = Join-Path $StateRoot 'managed-antigravity-skills'
 $SkillLinkTempPrefix = '.shiori-link-'
 $script:CheckoutChanged = $false
 $script:SkillsChanged = $false
@@ -293,10 +295,15 @@ function Test-ClaudeSkillsInstalled {
     return Test-SkillsDestInstalled $ClaudeSkillsRoot $ManagedClaudeSkillsFile
 }
 
+function Test-AntigravitySkillsInstalled {
+    return Test-SkillsDestInstalled $AntigravitySkillsRoot $ManagedAntigravitySkillsFile
+}
+
 function Get-CanonicalHost {
     param([string]$Name)
     switch ($Name) {
         'claude-code' { return 'claude' }
+        'agy' { return 'antigravity' }
         'glm-acp' { return 'glm' }
         default { return $Name }
     }
@@ -308,6 +315,7 @@ function Test-HostDetected {
         'opencode' { return (((Get-Command opencode -ErrorAction SilentlyContinue) -ne $null) -or (Test-Path -LiteralPath (Join-Path $HOME '.config/opencode'))) }
         'codex' { return (((Get-Command codex -ErrorAction SilentlyContinue) -ne $null) -or (Test-Path -LiteralPath (Join-Path $HOME '.codex'))) }
         { $_ -in @('claude', 'claude-code') } { return (((Get-Command claude -ErrorAction SilentlyContinue) -ne $null) -or (Test-Path -LiteralPath (Join-Path $HOME '.claude'))) }
+        { $_ -in @('antigravity', 'agy') } { return (((Get-Command agy -ErrorAction SilentlyContinue) -ne $null) -or (Test-Path -LiteralPath (Join-Path $HOME '.gemini/antigravity-cli'))) }
         { $_ -in @('glm', 'glm-acp') } { return $false }
         'zcode' { return (((Get-Command zcode -ErrorAction SilentlyContinue) -ne $null) -or (Test-Path -LiteralPath (Join-Path $HOME '.zcode'))) }
         'cursor' { return (((Get-Command cursor -ErrorAction SilentlyContinue) -ne $null) -or (Test-Path -LiteralPath (Join-Path $HOME '.cursor'))) }
@@ -347,10 +355,13 @@ function Get-ShioriInstallStatus {
         { $_ -in @('claude', 'glm') } {
             if (Test-ClaudeSkillsInstalled) { $Parts += 'managed Agent Skills' }
         }
+        { $_ -in @('antigravity') } {
+            if (Test-AntigravitySkillsInstalled) { $Parts += 'managed Agent Skills' }
+        }
     }
     if ($Provider -in @('opencode', 'codex', 'claude', 'cursor', 'devin') -and (Test-McpConfigured $Provider)) { $Parts += 'MCP configured' }
     if ($Parts.Count -gt 0) { return 'installed (' + ($Parts -join ' + ') + ')' }
-    if ($Provider -in @('opencode', 'codex', 'claude', 'glm', 'cursor', 'mcode', 'vibe', 'devin', 'zed')) { return 'not installed' }
+    if ($Provider -in @('opencode', 'codex', 'claude', 'antigravity', 'glm', 'cursor', 'mcode', 'vibe', 'devin', 'zed')) { return 'not installed' }
     return 'unknown (no local status API)'
 }
 
@@ -487,6 +498,9 @@ function Assert-PluginInstaller {
             if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Cannot install shared skills: git is not available.' }
             if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Cannot install Claude Code MCP: node is not available.' }
         }
+        { $_ -in @('antigravity', 'agy') } {
+            if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Cannot install shared skills: git is not available.' }
+        }
         'cursor' {
             if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Cannot install shared skills: git is not available.' }
             if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Cannot install Cursor MCP: node is not available.' }
@@ -509,7 +523,7 @@ function Write-DoctorUsage {
     Write-Host @"
 
 How -Install and -Update work
-  -Install [hosts]  set up the named hosts, or every locally detected host if none are named (use -Install all). Valid names: opencode, mcode, vibe, codex, claude, cursor, devin, zed, glm.
+  -Install [hosts]  set up the named hosts, or every locally detected host if none are named (use -Install all). Valid names: opencode, mcode, vibe, codex, claude, cursor, devin, zed, glm, antigravity.
   -Update [hosts]   re-run the installer for the named hosts, or every currently detected host if none are named.
                     Recorded-but-missing hosts are not required. Capabilities added by a newer doctor are applied on update.
   -Verbose          print the status table, recipes, git, and MCP lines.
@@ -527,6 +541,7 @@ Recommended native setup
   OpenCode: select -Install opencode to link skills through ~/.agents/skills and write MCP config.
   Codex:    -Install codex links skills through ~/.agents/skills and writes MCP config. Plugin marketplace is a separate ChatGPT web channel.
   Claude:   -Install claude links skills through ~/.claude/skills and writes MCP config. Plugin marketplace is a separate channel.
+  Antigravity: -Install antigravity links skills through ~/.gemini/config/skills.
   glm:      skipped on Windows; Unix --install glm links skills through ~/.claude/skills.
   ZCode:    Settings -> Plugins -> Create -> Add marketplace -> Dragonshorn-Studios/shiori-brain; install Shiori.
   Cursor:   -Install cursor writes MCP config and links skills through ~/.agents/skills. It does not write ~/.cursor/skills.
@@ -542,7 +557,7 @@ Full instructions: $GuideUrl
 function Get-DetectedHostLists {
     $Detected = @()
     $Missing = @()
-    foreach ($Name in @('opencode', 'mcode', 'vibe', 'codex', 'claude', 'cursor', 'devin', 'zed', 'glm', 'zcode', 'windsurf')) {
+    foreach ($Name in @('opencode', 'mcode', 'vibe', 'codex', 'claude', 'cursor', 'devin', 'zed', 'glm', 'antigravity', 'zcode', 'windsurf')) {
         if (Test-HostDetected $Name) { $Detected += $Name } else { $Missing += $Name }
     }
     return @{ Detected = $Detected; Missing = $Missing }
@@ -560,8 +575,10 @@ function Write-QuietReport {
     Write-Output "detected: $DetectedText"
     $AgentsHosts = @($Selected | Where-Object { $_ -in @('opencode', 'codex', 'cursor', 'mcode', 'vibe', 'devin', 'zed') })
     $ClaudeHosts = @($Selected | Where-Object { $_ -in @('claude', 'glm') })
+    $AntigravityHosts = @($Selected | Where-Object { $_ -in @('antigravity') })
     if ($AgentsHosts.Count -gt 0) { Write-Output ("$($AgentsHosts -join ', '): skills -> ~/.agents/skills") }
     if ($ClaudeHosts.Count -gt 0) { Write-Output ("$($ClaudeHosts -join ', '): skills -> ~/.claude/skills") }
+    if ($AntigravityHosts.Count -gt 0) { Write-Output ("$($AntigravityHosts -join ', '): skills -> ~/.gemini/config/skills") }
     if ($script:McpRan) {
         foreach ($Target in $Selected) {
             switch ($Target) {
@@ -591,6 +608,7 @@ if ($script:Verbose) {
 Show-AgentStatus 'OpenCode' opencode '.config/opencode' opencode
 Show-AgentStatus 'Codex' codex '.codex' codex
 Show-AgentStatus 'Claude Code' claude '.claude' claude
+Show-AgentStatus 'Antigravity' agy '.gemini/antigravity-cli' antigravity
 Show-AgentStatus 'glm-acp-agent' glm-acp-agent '.local/share/zed/external_agents/registry/npx/glm-acp-agent/node_modules/.bin/glm-acp-agent' glm
 Show-AgentStatus 'ZCode' zcode '.zcode' zcode
 Show-AgentStatus 'Cursor' cursor '.cursor' cursor
@@ -620,8 +638,8 @@ $Operation = if ($Update) { 'update' } elseif ($Install.Count -gt 0) { 'install'
 $Targets = if ($Operation -eq 'update') { @($UpdateTargets + $EnvironmentUpdate) } else { @($Install) }
 $Targets = @(Split-HostNames $Targets | ForEach-Object { $_.ToLowerInvariant() } | Where-Object { $_ -ne 'all' } | ForEach-Object { Get-CanonicalHost $_ } | Select-Object -Unique)
 if ($Operation -and $Targets.Count -eq 0) {
-    $Targets = @('opencode', 'mcode', 'vibe', 'codex', 'claude', 'cursor', 'devin', 'zed', 'glm') | Where-Object { Test-HostDetected $_ }
-    if ($Targets.Count -eq 0) { throw 'No installable hosts detected. Pass a host name to -Install / -Update: opencode, mcode, vibe, codex, claude, cursor, devin, zed, or glm.' }
+    $Targets = @('opencode', 'mcode', 'vibe', 'codex', 'claude', 'cursor', 'devin', 'zed', 'glm', 'antigravity') | Where-Object { Test-HostDetected $_ }
+    if ($Targets.Count -eq 0) { throw 'No installable hosts detected. Pass a host name to -Install / -Update: opencode, mcode, vibe, codex, claude, cursor, devin, zed, glm, or antigravity.' }
 }
 if (-not $Operation) {
     if (-not $script:Verbose) {
@@ -666,14 +684,18 @@ if ($Operation) {
     }
     $AgentsSkillsSelected = @($Targets | Where-Object { $_ -in @('opencode', 'codex', 'cursor', 'mcode', 'vibe', 'devin', 'zed') }).Count -gt 0
     $ClaudeSkillsSelected = @($Targets | Where-Object { $_ -in @('claude', 'glm') }).Count -gt 0
+    $AntigravitySkillsSelected = @($Targets | Where-Object { $_ -in @('antigravity') }).Count -gt 0
     $McpTargets = @($Targets | Where-Object { $_ -in @('opencode', 'codex', 'claude', 'cursor', 'devin') })
-    if ($AgentsSkillsSelected -or $ClaudeSkillsSelected) {
+    if ($AgentsSkillsSelected -or $ClaudeSkillsSelected -or $AntigravitySkillsSelected) {
         if ($Operation -eq 'update' -and -not (Test-Path -LiteralPath (Join-Path $ManagedCheckout '.git'))) { throw "No managed checkout exists to update: $ManagedCheckout" }
         Update-ManagedCheckout
     }
     if ($AgentsSkillsSelected) {
         Sync-SharedSkills
         if ($Targets -contains 'codex') { Write-LegacyCodexPluginWarning }
+    }
+    if ($AntigravitySkillsSelected) {
+        Sync-SkillsDest -DestRoot $AntigravitySkillsRoot -ManagedFile $ManagedAntigravitySkillsFile
     }
     if ($ClaudeSkillsSelected) {
         Sync-ClaudeSkills
@@ -690,6 +712,7 @@ if ($Operation) {
             { $_ -in @('install:opencode', 'update:opencode') } { Add-RecordedHost opencode; Invoke-McpCli -McpArgs @('install', '--host', 'opencode') }
             { $_ -in @('install:codex', 'update:codex') } { Add-RecordedHost codex; Invoke-McpCli -McpArgs @('install', '--host', 'codex') }
             { $_ -in @('install:claude', 'update:claude', 'install:claude-code', 'update:claude-code') } { Add-RecordedHost claude; Invoke-McpCli -McpArgs @('install', '--host', 'claude') }
+            { $_ -in @('install:antigravity', 'update:antigravity', 'install:agy', 'update:agy') } { Add-RecordedHost antigravity }
             { $_ -in @('install:glm', 'update:glm', 'install:glm-acp', 'update:glm-acp') } { Add-RecordedHost glm }
             { $_ -in @('install:cursor', 'update:cursor') } { Add-RecordedHost cursor; Invoke-McpCli -McpArgs @('install', '--host', 'cursor') }
             { $_ -in @('install:mcode', 'update:mcode') } { Add-RecordedHost mcode }

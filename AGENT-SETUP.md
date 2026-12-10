@@ -46,17 +46,18 @@ $env:SHIORI_INSTALL='codex,claude,cursor'; irm https://raw.githubusercontent.com
 
 For a checked-out script, use `sh scripts/shiori-doctor.sh --install` to set up every detected host, or `sh scripts/shiori-doctor.sh --install opencode mcode vibe` / `.\scripts\shiori-doctor.ps1 -Install opencode,mcode,vibe` to name hosts. Re-running install fast-forwards the managed checkout and reconciles skill links. Existing non-Shiori skill destinations are skipped with a warning and never overwritten. A host that is not detected is not created.
 
-Valid host names: `opencode`, `mcode`, `vibe`, `codex`, `claude`, `cursor`, `devin`, `zed`, and `glm` (`claude-code` is accepted as `claude`). What each one does:
+Valid host names: `opencode`, `mcode`, `vibe`, `codex`, `claude`, `cursor`, `devin`, `zed`, `glm`, and `antigravity` (`claude-code` is accepted as `claude`). What each one does:
 
 | Host | `--install` effect |
 | --- | --- |
 | opencode | Managed checkout + Agent Skills links in `~/.agents/skills` + MCP config in `~/.config/opencode/opencode.jsonc` |
 | codex | Managed checkout + Agent Skills links in `~/.agents/skills` + MCP via `codex mcp add`. Does not install the Codex plugin. |
 | claude | Managed checkout + Agent Skills links in `~/.claude/skills` + MCP via `claude mcp add -s user`. Does not install the Claude plugin. |
+| antigravity | Managed checkout + Agent Skills links in `~/.gemini/config/skills` |
 | glm | Managed checkout + Agent Skills links in `~/.claude/skills` (shared with Claude Code). A Zed directory alone does not count as detection. |
 | cursor | Managed checkout + Agent Skills links in `~/.agents/skills` + MCP config in `~/.cursor/mcp.json`. Does not write `~/.cursor/skills`. Cursor Cloud gets no user-level skills. |
 | mcode | Managed checkout + Agent Skills links in `~/.agents/skills` |
-| vibe | Managed checkout + Agent Skills links in `~/.agents/skills` only — does not copy into `~/.vibe/skills` |
+| vibe | Managed checkout + Agent Skills links in `~/.agents/skills` only â€” does not copy into `~/.vibe/skills` |
 | devin | Managed checkout + Agent Skills links in `~/.agents/skills` + MCP config in `~/.config/devin/mcp_config.json`. Does not write `~/.config/devin/skills`. |
 | zed | Managed checkout + Agent Skills links in `~/.agents/skills` only. Does not write a Zed-specific skill tree. |
 
@@ -81,6 +82,7 @@ Pass names after `--install` / `--update`, or use PowerShell `-Install opencode`
 | OpenCode | Automatic through `.agents/skills` | `--install opencode` uses the managed checkout and global `~/.agents/skills` links, and writes MCP config to `~/.config/opencode/opencode.jsonc`. |
 | Codex / ChatGPT desktop | Repository skills work through `.agents/skills` | `--install codex` links skills through `~/.agents/skills` and writes MCP via `codex mcp add`. The plugin marketplace remains a separate channel for ChatGPT web (`codex plugin marketplace add Dragonshorn-Studios/shiori-brain`), not owned by the doctor. |
 | Claude Code | Automatic through `.claude/skills` and `.claude/agents` | `--install claude` links skills through `~/.claude/skills` and writes MCP via `claude mcp add -s user`. The plugin marketplace remains a separate channel (`/plugin marketplace add Dragonshorn-Studios/shiori-brain`), not owned by the doctor. |
+| Google Antigravity | Automatic through `.agents/skills` in the project | `--install antigravity` (alias `agy`) links skills into the personal Antigravity skills directory. For an isolated profile, set `SHIORI_ANTIGRAVITY_SKILLS_HOME` to its `config/skills` directory for install and update. |
 | glm-acp-agent | Zed glm-acp-agent reads `~/.claude/skills` | `--install glm` (alias `glm-acp`) links skills through `~/.claude/skills`. Detection is file existence only (`glm-acp-agent` on `PATH` or the npx registry binary under `~/.local/share/zed`); the doctor never runs the binary. Windows support is out of scope. |
 | ZCode | Install the generated plugin | Open **Settings -> Plugins -> Create -> Add marketplace**, enter `Dragonshorn-Studios/shiori-brain`, then install **Shiori**. Do not add `--install zcode`. |
 | Cursor | Automatic through `.cursor/skills` in the repository; local agent also reads `~/.agents/skills` | `--install cursor` writes MCP config and joins the shared `~/.agents/skills` sync. The doctor does not copy files into `~/.cursor/skills`. Cursor Cloud support is out of scope. |
