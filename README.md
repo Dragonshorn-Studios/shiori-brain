@@ -55,21 +55,25 @@ curl -fsSL https://raw.githubusercontent.com/Dragonshorn-Studios/shiori-brain/ma
 See [AGENT-SETUP.md](AGENT-SETUP.md) for the complete OpenCode, Codex, Claude
 Code, ZCode, Cursor, MCode/MiniMax, Windsurf, Vibe, and Devin matrix.
 
-## Install the Issue to PR workflow
+## Install T3 Code workflows
 
-The `$issue-to-pr` skill launches a separate T3 Code workflow. Install the
-definition as the account running the T3 server that owns the workflow run.
-For a run hosted on a Linux server, SSH in and run the installer there. When
-using an existing Shiori Brain checkout, update it to a revision that contains
-the installer and run the last command from that checkout.
+Run the installer as the account running the T3 server that owns the workflow
+run. For a Linux server, SSH in and run this there with Node.js 20 or newer.
 
 ```sh
-git clone https://github.com/Dragonshorn-Studios/shiori-brain.git
-cd shiori-brain
-node scripts/install-t3-workflow.mjs
+curl -fsSL https://raw.githubusercontent.com/Dragonshorn-Studios/shiori-brain/main/scripts/install-t3-workflow.mjs |
+  node --input-type=module - issue-to-pr
 ```
 
-The same Node command works on Windows. The installer uses
+From a Shiori Brain checkout on Linux or Windows, run
+`node scripts/install-t3-workflow.mjs issue-to-pr` to install the local definition.
+Both commands accept multiple workflow names, separated by spaces. Each name is
+the filename without its `.ts` extension in [scripts/t3-workflows](scripts/t3-workflows).
+The download command fetches definitions from `main` by default. To pin an
+installation, use a tag or commit in the curl URL and pass that same revision to
+Node as `SHIORI_WORKFLOW_REF`.
+
+The installer uses
 `~/.t3/workflows` by default. If the T3 server uses a custom home or workflow
 directory, pass its `T3CODE_HOME` or `T3CODE_WORKFLOWS` to the installer in
 the shell where you run it. Set `T3CODE_WORKFLOWS` to the exact workflow
@@ -78,9 +82,11 @@ with the same definition is safe. If the definition differs, compare the
 files and preserve versions required by unfinished runs before replacing it.
 
 Enable Workflows on that server and open **Workflows → Definitions** to
-confirm that **issue to pr** has loaded. In the launcher, use the absolute
-project path on the server. Configure the provider instances used by the
-workflow there as well, including `antigravity` for Gemini Neon,
+confirm that the installed definitions have loaded.
+
+The `issue-to-pr` definition registers **issue to pr**, which the
+`$issue-to-pr` skill launches. Use the absolute project path on the server.
+Configure its provider instances there, including `antigravity` for Gemini Neon,
 `acpRegistry_devin` for SWE-2, and `opencode` for GLM review.
 
 ## Repository settings
