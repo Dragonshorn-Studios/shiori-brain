@@ -2,7 +2,7 @@
 
 This is the publication root for Dragonshorn Studios' shared coding-agent brain.
 
-AFFiNE is the source of truth. Shiori exports only this document and same-workspace documents linked from it. Repository-local `AGENTS.md`, project rules and the current user request take precedence over these shared defaults.
+AFFiNE owns the procedures, engineering guides and skills published by Shiori. Michishirube owns architectural decisions and constraints. Read the effective project context before design work. Shiori exports this root and linked documents in the same workspace. Follow the current user request and repository-local `AGENTS.md` and project rules when applying shared guidance.
 
 ## Shared baseline
 - [Agent Engineering Contract](agent-engineering-contract.md))

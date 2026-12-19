@@ -23,14 +23,14 @@ When rules disagree, follow the higher level and report the conflict. Never crea
 - Make state transitions and failure paths visible.
 - Validate external input at the boundary and fail closed.
 - Keep secrets out of source, logs, generated output, URLs and screenshots.
-- Use exact revisions or checkpoints for reproducible background work.
-- Make retryable work idempotent and bound concurrency.
+- For background work, check the effective automation decisions in Michishirube before choosing a retry strategy.
+- Bound concurrency and test interruption and replay.
 - Keep interfaces close to their consumers.
 - Write comments for intent and constraints, not a narration of the code.
 
 ## Mutations and automation
-- Separate observation and proposal from mutation.
-- Consequential external changes require an explicit contract and, where the product expects it, human approval.
+- Map the steps that read, propose and change state before modifying an automation flow.
+- Verify the product’s approval policy and test denied and stale requests against the applicable Michishirube decisions.
 - Never invent permissions, silently broaden scope, auto-merge, force-push or destroy state.
 - Prefer worktrees or other isolated checkouts for concurrent work.
 - Preserve user changes and never clean or rewrite unrelated work.
@@ -45,6 +45,6 @@ A change is complete only when:
 
 ## Durable engineering knowledge
 
-Before a substantial architecture or implementation decision, check relevant accepted Michishirube entries. In a marked checkout use the CLI and its effective project context. Respect server-side exclusions and the checkout's managed instructions. Use the review queue to propose source-backed decisions, dead ends, protected boundaries and verified gotchas. Preserve the source and rationale, and check for an existing entry before proposing.
+Michishirube is the sole source of truth for ADRs. In a marked checkout run michishirube context before design work. Inspect relevant entries and respect project exclusions. Path filters alone can miss decisions. Search before proposing a decision, rejected approach, protected boundary or verified pitfall. Submit new and replacement ADRs through Michishirube review only. Preserve the rationale, rejected alternatives, consequences, source revision and relevant code paths. A proposal remains pending until approved. Reference ledger IDs in documentation and Shiori. Do not maintain parallel ADR files in repositories or AFFiNE.
 
 Keep procedure and reusable engineering guidance in AFFiNE/Shiori, local operating instructions in the repository, and implementation tracking in the issue tracker. Use the Melfina graph for durable organizational facts and private files for working analysis and plans.

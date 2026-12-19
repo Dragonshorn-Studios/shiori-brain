@@ -13,17 +13,17 @@ Before implementation, identify:
 
 ## Least authority
 - Grant the smallest filesystem, network, GitHub App, database and process permissions required.
-- Keep external publication in a trusted component.
-- Workers that analyze code must not automatically gain the ability to publish, merge or deploy.
-- Prefer short-lived credentials and references resolved at execution time.
+- Use the effective worker authority decision in Michishirube (#143) when reviewing publication paths.
+- Inspect worker permissions and test a denied publication with a fake publisher.
+- Trace each credential reference to its runtime consumer using Michishirube #148. Check its lifetime and verify that unrelated consumers cannot resolve it.
 
 ## Fail closed
 
-Reject malformed, ambiguous, unauthorized or out-of-scope requests. Do not guess a target, silently downgrade a validation failure or continue after losing the evidence needed to act safely.
+Use the applicable scope decision in Michishirube (#147) to test missing, ambiguous and unauthorized targets. Reject malformed input. Never silently downgrade a validation failure or proceed after losing the evidence needed to act safely.
 
 ## Human approval
 
-Use a propose → inspect → approve → execute flow for consequential mutations such as deployment, secret changes, destructive maintenance, external publication or broad automated fixes. Approval must bind to the exact proposed action and revision.
+Consult the effective approval decision in Michishirube (#144). Trace a consequential change from proposal to execution. Test refusal, a changed target and a changed revision. Inspect the actor and outcome in the audit trail. Include deployments, secret changes, destructive maintenance, publication and broad automated fixes where applicable.
 
 ## Secret handling
 - Never commit `.env`, tokens, cookies, private keys or credential-bearing URLs.
@@ -33,7 +33,7 @@ Use a propose → inspect → approve → execute flow for consequential mutatio
 
 ## Isolation and reproducibility
 - Run untrusted code in an isolated workspace with bounded time and resources.
-- Pin the exact revision under review.
-- Make retries idempotent.
-- Preserve an audit trail of proposals, approvals, execution result and actor.
-- Treat generated content as data until it passes validation.
+- Use the effective retry decision in Michishirube (#145) to select a replay test.
+- Interrupt a test job after its first external effect and verify the result after resumption.
+- Check whether the audit trail lets an operator reconstruct the proposal, approval and execution.
+- Test the content boundary in Michishirube #146 with a fixture containing instructions inside retrieved text. Verify that the fixture cannot trigger an action.

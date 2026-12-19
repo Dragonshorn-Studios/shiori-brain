@@ -11,8 +11,8 @@ Shared guidance derived from Belldandy and related Dragonshorn Python services.
 ## Service design
 - Validate all external input at the edge.
 - Keep transport adapters such as FastAPI or MCP thin; put policy and domain behavior in testable modules.
-- Prefer proposal-oriented tools for consequential operations.
-- Require an explicit human approval step before external mutation when the product contract calls for it.
+- Check the effective approval decision in Michishirube before adding a tool with external effects.
+- Test the product’s approval flow with a declined request and with altered arguments.
 - Enforce allowlists at the execution boundary and fail closed.
 - Encrypt stored tokens and never log, return or embed credentials.
 
