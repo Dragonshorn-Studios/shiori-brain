@@ -21,7 +21,7 @@ Shared guidance derived from Alyssa, Yukariko and related Dragonshorn Go reposit
 - Validate configuration strictly at startup.
 - Store secret references, not secret values; redact credentials and sensitive URLs.
 - Destructive automation must fail closed and must not auto-restart, roll back, delete or rewrite state unless that behavior is part of an explicit contract.
-- Observe before mutating and surface enough context for an operator to decide.
+- Where a CLI exposes a preview, check that it identifies the proposed change. Test refusal paths against the effective approval decision in Michishirube.
 - Use structured logging with `log/slog` when consistent with the repository.
 - Keep text UTF-8 without BOM.
 

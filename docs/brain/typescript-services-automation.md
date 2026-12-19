@@ -15,16 +15,16 @@ Shared guidance derived from Maomao, Shiori, Eru, Lain and related TypeScript/No
 - Model important workflows as explicit states and make illegal transitions impossible or rejected.
 
 ## Reproducible automation
-- Resolve work against an exact commit SHA or immutable checkpoint.
-- Make jobs idempotent: retries must not duplicate comments, reviews, artifacts or database records.
+- Check the effective retry decision in Michishirube when designing a resumable job.
+- Replay a completed job in a fixture and check for duplicate comments, reviews, artifacts and database records.
 - Bound concurrency and resource usage.
-- Persist enough state to resume safely after interruption.
+- Test recovery after interruption between the remote response and the local progress update.
 - Separate orchestration, domain logic, adapters and presentation according to the repository's existing structure.
 
 ## Trust boundaries
 - Treat checked-out repositories, model output and subprocess output as untrusted.
 - Give workers only the permissions they need.
-- Keep publication and external writes in the trusted orchestrator.
+- Trace publication calls against the effective worker authority decision in Michishirube. Verify which process holds each permission.
 - Use least-privilege GitHub App permissions.
 - Never expose secrets in environment dumps, command lines, logs, images or generated review text.
 - Sanitize paths and reject attempts to escape the intended workspace.
